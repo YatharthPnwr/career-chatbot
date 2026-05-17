@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Career Counsellor</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 1.8rem;
+      color: #1a3c5e;
+      font-weight: 700;
+    }
+    header p {
+      color: #5a7a9a;
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    /* ── Main layout ── */
+    .container {
+      display: flex;
+      gap: 20px;
+      width: 100%;
+      max-width: 1100px;
+      align-items: flex-start;
+    }
+
+    /* ── Chat panel ── */
+    .chat-panel {
+      flex: 1;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 600px;
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #1a3c5e, #2d6a9f);
+      color: white;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      width: 40px; height: 40px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+    }
+    .chat-header-info h2 { font-size: 1rem; font-weight: 600; }
+    .chat-header-info span { font-size: 0.8rem; opacity: 0.8; }
+
+    /* Status dot */
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #4ade80; display: inline-block; margin-right: 5px;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ── Message bubbles ── */
+    .msg {
+      display: flex;
+      gap: 10px;
+      max-width: 85%;
+      animation: fadeIn 0.3s ease;
+    }
+    .msg.bot { align-self: flex-start; }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+    .msg-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0;
+    }
+    .msg.bot .msg-avatar { background: #e8f0fe; }
+    .msg.user .msg-avatar { background: #ddf4e8; }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 0.93rem;
+      line-height: 1.55;
+    }
+    .msg.bot .bubble {
+      background: #f0f4f8;
+      color: #1a2d3e;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg, #1a3c5e, #2d6a9f);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    /* Recommendation styling */
+    .bubble.recommendation {
+      background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+      border: 1.5px solid #86efac;
+      color: #14532d;
+    }
+
+    /* Typing indicator */
+    .typing .bubble {
+      padding: 14px 18px;
+    }
+    .typing-dots span {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: #94a3b8;
+      border-radius: 50%;
+      margin: 0 2px;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    /* ── Input area ── */
+    .input-area {
+      padding: 16px 20px;
+      border-top: 1px solid #e8edf2;
+      display: flex;
+      gap: 10px;
+      background: #fff;
+    }
+    #userInput {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1.5px solid #d0dce8;
+      border-radius: 24px;
+      font-size: 0.93rem;
+      outline: none;
+      transition: border-color 0.2s;
+      resize: none;
+      font-family: inherit;
+      max-height: 120px;
+    }
+    #userInput:focus { border-color: #2d6a9f; }
+    #userInput:disabled { background: #f8fafc; }
+
+    #sendBtn {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #1a3c5e, #2d6a9f);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s, transform 0.1s;
+      flex-shrink: 0;
+    }
+    #sendBtn:hover { opacity: 0.9; transform: scale(1.05); }
+    #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .card h3 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    /* Interest bars */
+    .interest-bar {
+      margin-bottom: 10px;
+    }
+    .interest-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #334155;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    .bar-track {
+      background: #f1f5f9;
+      border-radius: 6px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #2d6a9f, #4ade80);
+      transition: width 0.5s ease;
+    }
+
+    /* Classifier result */
+    .clf-label {
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .clf-stream { background: #e0f2fe; color: #0369a1; }
+    .clf-confidence { font-size: 0.78rem; color: #64748b; }
+
+    /* Session info */
+    .info-row {
+      display: flex; justify-content: space-between;
+      font-size: 0.83rem; color: #475569;
+      padding: 4px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row span:last-child { font-weight: 600; color: #1e293b; }
+
+    /* New session button */
+    #newSessionBtn {
+      width: 100%;
+      padding: 10px;
+      background: #f0f4f8;
+      border: 1.5px solid #d0dce8;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: #334155;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    #newSessionBtn:hover { background: #e2eaf3; }
+
+    /* ── Animations ── */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30%            { transform: translateY(-6px); }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .container { flex-direction: column; }
+      .sidebar { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎓 AI Career Counsellor</h1>
+  <p>Helping you find the right academic path through conversation</p>
+</header>
+
+<div class="container">
+  <!-- ── Chat Panel ── -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="avatar">🤖</div>
+      <div class="chat-header-info">
+        <h2>Career Advisor</h2>
+        <span><span class="status-dot"></span>Online — Adaptive AI</span>
+      </div>
+    </div>
+
+    <div class="messages" id="messages">
+      <!-- Messages injected here -->
+    </div>
+
+    <div class="input-area">
+      <textarea
+        id="userInput"
+        placeholder="Type your response here..."
+        rows="1"
+        disabled
+      ></textarea>
+      <button id="sendBtn" disabled title="Send">➤</button>
+    </div>
+  </div>
+
+  <!-- ── Sidebar ── -->
+  <div class="sidebar">
+
+    <!-- Session info -->
+    <div class="card">
+      <h3>Session Info</h3>
+      <div class="info-row"><span>Turn</span><span id="turnCount">—</span></div>
+      <div class="info-row"><span>Status</span><span id="sessionStatus">Starting...</span></div>
+      <div class="info-row"><span>Session ID</span><span id="sessionIdDisplay">—</span></div>
+    </div>
+
+    <!-- Last classifier result -->
+    <div class="card">
+      <h3>Last Response Analysis</h3>
+      <div id="classifierResult">
+        <span style="font-size:0.82rem;color:#94a3b8;">Waiting for first response...</span>
+      </div>
+    </div>
+
+    <!-- Interest scores -->
+    <div class="card">
+      <h3>Interest Profile</h3>
+      <div id="interestBars">
+        <span style="font-size:0.82rem;color:#94a3b8;">Scores appear after each turn.</span>
+      </div>
+    </div>
+
+    <!-- New session -->
+    <button id="newSessionBtn">🔄 Start New Session</button>
+
+  </div>
+</div>
+
+<script>
+// ── State ──
+let sessionId = null;
+let isWaiting  = false;
+
+const messagesEl       = document.getElementById("messages");
+const userInput        = document.getElementById("userInput");
+const sendBtn          = document.getElementById("sendBtn");
+const turnCountEl      = document.getElementById("turnCount");
+const sessionStatusEl  = document.getElementById("sessionStatus");
+const sessionIdEl      = document.getElementById("sessionIdDisplay");
+const classifierEl     = document.getElementById("classifierResult");
+const interestBarsEl   = document.getElementById("interestBars");
+const newSessionBtn    = document.getElementById("newSessionBtn");
+
+// Stream color palette
+const STREAM_COLORS = {
+  "Civil Engineering":              "#f59e0b",
+  "Mechanical Engineering":         "#ef4444",
+  "Electrical Engineering":         "#3b82f6",
+  "Computer Science Engineering":   "#8b5cf6",
+  "Biology":                        "#10b981",
+  "Chemistry":                      "#f97316",
+  "Physics":                        "#06b6d4",
+  "Management (BBA/MBA)":           "#ec4899",
+};
+
+// ── Helpers ──
+function appendMessage(role, text) {
+  const isBot = role === "bot";
+  const isRecommendation = text.includes("RECOMMENDATION:");
+
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+
+  const avatar = document.createElement("div");
+  avatar.className = "msg-avatar";
+  avatar.textContent = isBot ? "🤖" : "🎓";
+
+  const bubble = document.createElement("div");
+  bubble.className = `bubble${isRecommendation ? " recommendation" : ""}`;
+
+  // Format recommendation text nicely
+  if (isRecommendation) {
+    bubble.innerHTML = text
+      .replace("RECOMMENDATION:", "<strong>🎯 Recommendation</strong>")
+      .replace(/Primary Stream:/g, "<br><strong>Primary Stream:</strong>")
+      .replace(/Reason:/g, "<br><strong>Reason:</strong>")
+      .replace(/Alternative:/g, "<br><strong>Alternative:</strong>")
+      .replace(/\n/g, "<br>");
+  } else {
+    bubble.textContent = text;
+  }
+
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function showTyping() {
+  const div = document.createElement("div");
+  div.className = "msg bot typing";
+  div.id = "typingIndicator";
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="bubble">
+      <div class="typing-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  `;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById("typingIndicator");
+  if (t) t.remove();
+}
+
+function updateClassifierResult(result) {
+  if (!result || !result.stream) return;
+  const color = STREAM_COLORS[result.stream] || "#64748b";
+  classifierEl.innerHTML = `
+    <div class="clf-label clf-stream" style="background:${color}22;color:${color}">
+      ${result.stream}
+    </div>
+    <div class="clf-confidence">Confidence: ${(result.confidence * 100).toFixed(1)}%</div>
+  `;
+}
+
+function updateInterestBars(topStreams) {
+  if (!topStreams || topStreams.length === 0) return;
+
+  // Normalize scores to 0-100 for display
+  const maxScore = topStreams[0][1] || 1;
+  interestBarsEl.innerHTML = topStreams.map(([stream, score]) => {
+    const pct = Math.min(100, (score / maxScore) * 100).toFixed(1);
+    const color = STREAM_COLORS[stream] || "#2d6a9f";
+    return `
+      <div class="interest-bar">
+        <div class="interest-bar-label">
+          <span>${stream}</span>
+          <span>${score.toFixed(2)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%;background:${color}"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function setInputEnabled(enabled) {
+  userInput.disabled = !enabled;
+  sendBtn.disabled   = !enabled;
+  if (enabled) userInput.focus();
+}
+
+// ── API calls ──
+async function startNewSession() {
+  setInputEnabled(false);
+  messagesEl.innerHTML = "";
+  classifierEl.innerHTML = `<span style="font-size:0.82rem;color:#94a3b8;">Waiting for first response...</span>`;
+  interestBarsEl.innerHTML = `<span style="font-size:0.82rem;color:#94a3b8;">Scores appear after each turn.</span>`;
+  sessionStatusEl.textContent = "Starting...";
+  turnCountEl.textContent = "—";
+  sessionIdEl.textContent = "—";
+
+  showTyping();
+
+  try {
+    const res = await fetch("/session/new", { method: "POST" });
+    if (!res.ok) {
+      const err = await res.json();
+      removeTyping();
+      appendMessage("bot", `⚠️ Error: ${err.detail}`);
+      return;
+    }
+    const data = await res.json();
+    sessionId = data.session_id;
+
+    removeTyping();
+    appendMessage("bot", data.opening_message);
+
+    sessionIdEl.textContent  = sessionId.slice(0, 8) + "...";
+    sessionStatusEl.textContent = "Active";
+    turnCountEl.textContent  = "0";
+    setInputEnabled(true);
+  } catch (e) {
+    removeTyping();
+    appendMessage("bot", "⚠️ Could not connect to server. Make sure the app is running.");
+    console.error(e);
+  }
+}
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text || isWaiting || !sessionId) return;
+
+  isWaiting = true;
+  setInputEnabled(false);
+  appendMessage("user", text);
+  userInput.value = "";
+  showTyping();
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, message: text }),
+    });
+
+    removeTyping();
+
+    if (!res.ok) {
+      const err = await res.json();
+      appendMessage("bot", `⚠️ Error: ${err.detail}`);
+      isWaiting = false;
+      if (!err.detail.includes("Recommendation")) setInputEnabled(true);
+      return;
+    }
+
+    const data = await res.json();
+    appendMessage("bot", data.bot_reply);
+
+    // Update sidebar
+    turnCountEl.textContent = data.turn_count;
+    updateClassifierResult(data.classifier_result);
+    updateInterestBars(data.top_streams);
+
+    if (data.recommendation_given) {
+      sessionStatusEl.textContent = "Complete ✅";
+      setInputEnabled(false);
+    } else {
+      setInputEnabled(true);
+    }
+
+  } catch (e) {
+    removeTyping();
+    appendMessage("bot", "⚠️ Network error. Please try again.");
+    setInputEnabled(true);
+    console.error(e);
+  }
+
+  isWaiting = false;
+}
+
+// ── Event Listeners ──
+sendBtn.addEventListener("click", sendMessage);
+
+userInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// Auto-resize textarea
+userInput.addEventListener("input", () => {
+  userInput.style.height = "auto";
+  userInput.style.height = Math.min(userInput.scrollHeight, 120) + "px";
+});
+
+newSessionBtn.addEventListener("click", startNewSession);
+
+// ── Boot ──
+startNewSession();
+</script>
+
+</body>
+</html>

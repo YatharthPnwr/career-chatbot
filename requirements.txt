@@ -1,0 +1,21 @@
+# ── Web Framework ──
+fastapi
+uvicorn[standard]
+python-multipart
+
+# ── Environment Variables ──
+python-dotenv
+
+# ── Gemini LLM ──
+google-generativeai
+
+# ── Sentence Embeddings (MiniLM) ──
+sentence-transformers
+
+# ── ML / Classifier ──
+scikit-learn
+numpy
+pandas
+
+# ── Deep Learning backend for sentence-transformers ──
+torch
